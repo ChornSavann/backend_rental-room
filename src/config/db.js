@@ -7,6 +7,8 @@ const db = mysql.createConnection({
     password: process.env.DB_PASSWORD || 'Admin123',
     database: process.env.DB_NAME || 'retail_management',
     dateStrings: true,
+    allowPublicKeyRetrieval: true, // <-- បន្ថែមបន្ទាត់នេះ
+    ssl: false,                    // <-- បន្ថែមបន្ទាត់នេះ
 });
 
 module.exports = db;
