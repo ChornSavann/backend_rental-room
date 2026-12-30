@@ -1,19 +1,6 @@
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
-const nodemailer = require('nodemailer');
 const ResetModel = require('../model/passwordResetModel');
-
-function createMailer() {
-    return nodemailer.createTransport({
-        host: process.env.SMTP_HOST || 'smtp.gmail.com',
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: {
-            user: process.env.SMTP_USER,
-            pass: process.env.SMTP_PASS,
-        },
-    });
-}
 
 function hashOtp(otp) {
     const secret = process.env.OTP_SECRET || process.env.JWT_SECRET || 'otp_secret';
@@ -21,24 +8,41 @@ function hashOtp(otp) {
 }
 
 async function sendOtpEmail(toEmail, otp) {
-    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    const apiKey = process.env.BREVO_API_KEY;
+
+    if (!apiKey) {
         console.log(`[DEV OTP] Email: ${toEmail} | OTP: ${otp}`);
         return;
     }
 
-    const transporter = createMailer();
-    await transporter.sendMail({
-        from: process.env.SMTP_FROM || `"Rental System" <${process.env.SMTP_USER}>`,
-        to: toEmail,
-        subject: 'Password Reset OTP Code',
-        html: `
-      <div style="font-family:sans-serif;line-height:1.5">
-        <h3>កំណត់ពាក្យសម្ងាត់ថ្មី (Password Reset)</h3>
-        <p>លេខកូដ OTP របស់អ្នកគឺ៖ <strong style="font-size:22px;letter-spacing:4px">${otp}</strong></p>
-        <p>លេខកូដនេះផុតកំណត់ក្នុងរយៈពេល 10 នាទី។</p>
-      </div>
-    `,
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+            'api-key': apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+        },
+        body: JSON.stringify({
+            sender: {
+                name: process.env.MAIL_FROM_NAME || 'Rental Management',
+                email: process.env.MAIL_FROM_EMAIL || 'chornsavann11@gmail.com',
+            },
+            to: [{ email: toEmail }],
+            subject: 'Password Reset OTP Code',
+            htmlContent: `
+                <div style="font-family:sans-serif;line-height:1.5">
+                    <h3>កំណត់ពាក្យសម្ងាត់ថ្មី (Password Reset)</h3>
+                    <p>លេខកូដ OTP របស់អ្នកគឺ៖ <strong style="font-size:22px;letter-spacing:4px">${otp}</strong></p>
+                    <p>លេខកូដនេះផុតកំណត់ក្នុងរយៈពេល 10 នាទី។</p>
+                </div>
+            `,
+        }),
     });
+
+    if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(`Brevo API error (${res.status}): ${errorText}`);
+    }
 }
 
 async function forgotPassword(req, res) {
