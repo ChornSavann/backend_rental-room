@@ -9,6 +9,7 @@
     "multer": "^2.5.0",
     "mysql2": "^3.27.0",
     "node-cron": "^4.6.2",
+    "node-wifi": "^2.0.16",
     "nodemailer": "^11.4.1"
   },
   "devDependencies": {

@@ -8,7 +8,7 @@ const cors = require('cors');
 const app = express();
 const PORT = 3000;
 
-app.use(cors()); // អនុញ្ញាតឱ្យ Frontend ហៅ API បាន
+app.use(cors());
 app.use(express.json());
 app.use('/assets', express.static(path.join(__dirname, 'src', 'assets')));
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
@@ -34,16 +34,21 @@ const TelegramInvoiceroute = require('./src/route/invoiceTelegram.route');
 const PaymentCompareRoute = require("./src/route/paymentCompare.route");
 const ReportRoute = require("./src/route/report.route");
 const MonthlybillRoute = require("./src/route/monthlyBill.routes");
-const AuthRoute=require('./src/route/authReset.route');
+const AuthRoute = require('./src/route/authReset.route');
+const Wifiroute = require("./src/route/wifi.route");
+const notificationRoute = require("./src/route/notification.route");
+
+
+notificationRoute(app);
+
+
+
 
 AuthRoute(app);
-
+Wifiroute(app);
 MonthlybillRoute(app);
-
 ReportRoute(app);
 PaymentCompareRoute(app);
-
-// ហៅ route
 ReminderRoute(app);
 startReminderCron();
 
